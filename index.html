@@ -150,9 +150,8 @@ p,.sub{font-size:3.45cqw;line-height:1.34;color:var(--muted);font-weight:560}.su
 .schedule-note strong,.schedule-note span{display:block}
 .schedule-note strong{margin-bottom:.8cqw}
 .draft-choice{display:grid;gap:1.5cqw}
-.draft-choice button{width:100%;min-height:max(44px,11cqw);padding:2cqw;border:1px solid #c76883;border-radius:12cqw;background:#fff0f4;color:#80203e;font-size:3.85cqw;font-weight:740}
-.draft-choice button:active{background:#ffdae4}
-.draft-choice button:disabled{background:#f2f2f2;border-color:#ddd;color:#707070}
+.draft-choice .secondary{min-height:44px;background:var(--grey);color:var(--ink);font-weight:650}
+.draft-choice .secondary:active{background:#e8e8e8}
 .safe{flex:none;height:3.3cqw;display:grid;place-items:center;background:black}.safe i{width:30%;height:.9cqw;background:white;border-radius:10px}
 .center{text-align:center}.center .amount{margin-top:2cqw}
 .ok{display:grid;place-items:center;margin:0 auto 2cqw;width:10.6cqw;height:10.6cqw;border-radius:50%;background:#edf8ed;color:#31814c;font-size:5.6cqw}
@@ -206,7 +205,7 @@ dialog p{margin:8px 0 16px;font:inherit;color:var(--muted)}
 .qty button{width:9.65cqw}
 .dock .pink{min-height:14cqw}
 #phone[data-page=cart] .dock .pink{min-height:16.1cqw}
-#phone[data-page=draft] .dock .pink{min-height:12cqw}
+#phone[data-page=draft] .dock .pink{min-height:max(44px,12cqw)}
 .pay-method{font-size:3.65cqw;font-weight:665;padding:4.5cqw 4.15cqw}
 #phone[data-page=home] header{background:#4d421f}
 .home-top{position:relative;isolation:isolate;min-height:85cqw;background:#4d421f var(--promo) center bottom/100% auto no-repeat}
@@ -274,8 +273,11 @@ function rows(readonly=false){
 const times=()=>slots.map((s,i)=>{const busy=i===0||(later&&i===pref);return btn(s+' <span>'+(busy?'Занято':chosen===i?'●':'○')+'</span>','slot'+i,'option '+(i===chosen?'on':''),busy?'disabled':'')}).join('');
 function checkout(){
   const disabled=!count()||(page!=='cart'&&chosen===null);
-  const pay=btn('Оплатить','pay',later?'':'pink',disabled?'disabled':'');
-  const choices=later?'<div class="draft-choice">'+pay+btn('Пропустить без списания','skip','')+'</div>':pay;
+  const chooseTime=page==='draft' && chosen===null && count()>0;
+  const primary=chooseTime
+    ? btn('Выбрать время','choose-time','pink')
+    : btn('Оплатить','pay','pink',disabled?'disabled':'');
+  const choices=later?'<div class="draft-choice">'+primary+btn('Пропустить без списания','skip')+'</div>':primary;
   return card('<div class="center"><p>Итого</p><div class="amount">'+total()+' ₽</div></div>'+choices);
 }
 function show(next,top=true){page=next;const address='улица Гашека 7, F206';
@@ -303,7 +305,7 @@ if(page==='skipped')s+=card(title('Покупка пропущена')+help('Д�
 document.getElementById("phone").dataset.page=page;app.innerHTML=s;
 const dock=document.getElementById('dock');
 dock.replaceChildren();
-const pay=app.querySelector('[data-go="pay"]');
+const pay=app.querySelector('[data-go="pay"],[data-go="choose-time"]');
 if(pay){
   const panel=pay.closest('section');
   dock.append(...panel.children);
@@ -340,6 +342,14 @@ window.addEventListener('popstate',event=>{if(event.state?.view)restore(event.st
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-go]');if(!b||b.disabled)return;
   const a=b.dataset.go;
+  if(a==='choose-time'){
+    const firstAvailable=app.querySelector('.draft-times button:enabled');
+    if(firstAvailable){
+      firstAvailable.focus({preventScroll:true});
+      firstAvailable.scrollIntoView({block:'center'});
+    }
+    return;
+  }
   const depth=history.state?.depth||0;
   if(a==='back'){if(depth)history.back();return}
   if(a==='rootcart'){if(depth)history.go(-depth);return}
